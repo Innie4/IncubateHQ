@@ -179,6 +179,10 @@ export function Header() {
   useEffect(() => {
     const handleScroll = () => {
       const sections = navItems.map((item) => {
+        // Only use querySelector for hash links (e.g., #about), not paths (e.g., /news)
+        if (!item.href.startsWith('#')) {
+          return null
+        }
         const element = document.querySelector(item.href)
         return element ? { element, href: item.href } : null
       }).filter(Boolean) as Array<{ element: Element; href: string }>
