@@ -1,9 +1,23 @@
 import NextAuth from 'next-auth'
 import type { NextAuthConfig } from 'next-auth'
 
+// Generate a fallback secret if AUTH_SECRET is not set (for development/demo)
+// In production, always set AUTH_SECRET environment variable
+const getAuthSecret = () => {
+  if (process.env.AUTH_SECRET) {
+    return process.env.AUTH_SECRET
+  }
+  // Fallback secret for development (not secure for production)
+  console.warn('AUTH_SECRET not set, using fallback. Set AUTH_SECRET in production!')
+  return process.env.NODE_ENV === 'production' 
+    ? 'change-this-secret-in-production' 
+    : 'dev-secret-key-change-in-production'
+}
+
 // For demo purposes, using credentials provider
 // In production, integrate with your user database
 const authConfig: NextAuthConfig = {
+  secret: getAuthSecret(),
   providers: [
     {
       id: 'credentials',
@@ -51,18 +65,28 @@ const authConfig: NextAuthConfig = {
   },
   callbacks: {
     async jwt({ token, user }) {
-      if (user) {
-        token.role = user.role
-        token.id = user.id
+      try {
+        if (user) {
+          token.role = user.role
+          token.id = user.id
+        }
+        return token
+      } catch (error) {
+        console.error('JWT callback error:', error)
+        return token
       }
-      return token
     },
     async session({ session, token }) {
-      if (session.user) {
-        session.user.role = token.role as string
-        session.user.id = token.id as string
+      try {
+        if (session.user && token) {
+          session.user.role = token.role as string
+          session.user.id = token.id as string
+        }
+        return session
+      } catch (error) {
+        console.error('Session callback error:', error)
+        return session
       }
-      return session
     },
   },
   session: {
